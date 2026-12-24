@@ -34,7 +34,7 @@
 | 站点 | 网址 | 王牌视觉零件 | AI 获取方式 |
 | :--- | :--- | :--- | :--- |
 | **21st.dev** | `https://21st.dev` | 全球最大 AI 前端组件社区市场，聚合数千个带实机悬浮预览的 Hero、Bento、价格卡、着色器包装组件 | `npx -y @21st-dev/cli@latest setup` 一键配置 **21st MCP**，在对话中直接搜组件与品牌 SVG |
-| **Magic UI** | `https://magicui.design` | SaaS 营销页特效标杆：`Bento Grid`、`Animated Beam`（流光连线）、`Border Beam`（流光描边）、`Safari/iPhone Mockup`、`Marquee` | 本 Skill 脚本可直拉源码：`python scripts/ui_arsenal.py registry magicui animated-beam`（端点 `https://magicui.design/r/<name>.json`） |
+| **Magic UI** | `https://magicui.design` | SaaS 营销页特效标杆：`Bento Grid`、`Animated Beam`（流光连线）、`Border Beam`（流光描边）、`Safari/iPhone Mockup`、`Marquee` | 本 Skill 脚本可直拉源码：`python scripts/ui_arsenal.py component magicui animated-beam`（端点 `https://magicui.design/r/<name>.json`） |
 | **Aceternity UI** | `https://ui.aceternity.com` | 强视觉冲击力：`3D Card Effect`、`Spotlight`（聚光灯）、`Aurora Background`、`Macbook Scroll`、` Lamp Effect` | 支持 shadcn CLI `@aceternity` 命名空间或提取其 CSS 渐变与透视矩阵 |
 | **Cult UI** | `https://www.cult-ui.com` | 极具设计工程品味：Apple 硬件外壳、棱纹毛玻璃（Fluted Glass）、动态岛（Dynamic Island）、AI SDK 积木 | MIT 开源，支持 shadcn CLI 直接拉取源码 |
 

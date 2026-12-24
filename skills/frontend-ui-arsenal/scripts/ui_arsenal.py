@@ -146,11 +146,30 @@ def cmd_catalog(args: argparse.Namespace) -> int:
     return 0
 
 
+def list_design_md_brands() -> list:
+    url = "https://api.github.com/repos/VoltAgent/awesome-design-md/contents/design-md"
+    data = json.loads(http_get(url))
+    return sorted(x["name"] for x in data if x.get("type") == "dir")
+
+
+def fetch_design_md(brand: str) -> str:
+    return http_get(
+        f"https://raw.githubusercontent.com/VoltAgent/awesome-design-md/main/design-md/{urllib.parse.quote(brand)}/DESIGN.md"
+    )
+
+
+def resolve_design_md_brand(brand: str) -> str:
+    """Map a short name to its dotted slug (linear -> linear.app); return "" if not exactly one match."""
+    try:
+        matches = [b for b in list_design_md_brands() if b.lower().split(".")[0] == brand]
+    except (urllib.error.URLError, ValueError):
+        return ""
+    return matches[0] if len(matches) == 1 else ""
+
+
 def cmd_design_md(args: argparse.Namespace) -> int:
     if args.list or not args.brand:
-        url = "https://api.github.com/repos/VoltAgent/awesome-design-md/contents/design-md"
-        data = json.loads(http_get(url))
-        brands = sorted(x["name"] for x in data if x.get("type") == "dir")
+        brands = list_design_md_brands()
         q = (args.brand or "").strip().lower()
         if q:
             brands = [b for b in brands if q in b.lower()]
@@ -161,12 +180,16 @@ def cmd_design_md(args: argparse.Namespace) -> int:
         return 0
 
     brand = args.brand.strip().lower()
-    raw_url = f"https://raw.githubusercontent.com/VoltAgent/awesome-design-md/main/design-md/{urllib.parse.quote(brand)}/DESIGN.md"
     try:
-        content = http_get(raw_url)
+        content = fetch_design_md(brand)
     except urllib.error.HTTPError as exc:
-        print(f"Brand '{brand}' not found ({exc}). Run with --list to see valid slugs.", file=sys.stderr)
-        return 1
+        resolved = resolve_design_md_brand(brand) if exc.code == 404 else ""
+        if not resolved or resolved == brand:
+            print(f"Brand '{brand}' not found ({exc}). Run with --list to see valid slugs.", file=sys.stderr)
+            return 1
+        print(f"Brand '{brand}' resolved to '{resolved}'.", file=sys.stderr)
+        brand = resolved
+        content = fetch_design_md(brand)
 
     if args.save:
         out_path = Path(args.save).resolve()
@@ -279,13 +302,32 @@ def cmd_component(args: argparse.Namespace) -> int:
     return 0
 
 
+def svgl_match_rank(title: str, query: str) -> int:
+    """Lower is closer: exact title, then first word (Node.js for node), then prefix, then anything else."""
+    title, query = title.strip().lower(), query.strip().lower()
+    if title == query:
+        return 0
+    if re.split(r"[^\w]+", title)[0] == query:
+        return 1
+    return 2 if title.startswith(query) else 3
+
+
 def cmd_svgl(args: argparse.Namespace) -> int:
     q = urllib.parse.quote(args.query.strip())
     url = f"https://api.svgl.app?search={q}"
-    items = json.loads(http_get(url))
+    try:
+        items = json.loads(http_get(url))
+    except urllib.error.HTTPError as exc:
+        if exc.code != 404:
+            raise
+        items = []  # The API answers 404 when nothing matches
     if not items:
         print(f"No SVGL logos matched '{args.query}'.")
         return 1
+
+    # The API returns substring hits in arbitrary order (github -> GitHub Copilot first), so put the closest title on top.
+    # Equally close titles: shortest first, so claude -> Claude AI rather than Claude Code.
+    items.sort(key=lambda it: (svgl_match_rank(it.get("title") or "", args.query), len(it.get("title") or "")))
 
     for it in items[:8]:
         route = it.get("route")
